@@ -1,0 +1,75 @@
+{
+  "info": {
+    "name": "Support Ticket API",
+    "description": "Import this collection into Postman. Log in first, then set accessToken or use the token returned by Login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://hbapi.vikramsuwasiya.com/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "ticketId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register user",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Customer\",\n  \"email\": \"customer@example.com\",\n  \"password\": \"Password123!\"\n}" },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"User12345!\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "response": [{ "name": "Successful login", "status": "OK", "code": 200, "body": "{\n  \"accessToken\": \"eyJ...\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": \"1h\",\n  \"user\": { \"role\": \"user\" }\n}" }]
+    },
+    {
+      "name": "My profile",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/me"
+      }
+    },
+    {
+      "name": "Create ticket",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Cannot reset password\",\n  \"description\": \"The password reset email does not arrive.\"\n}" },
+        "url": "{{baseUrl}}/tickets"
+      }
+    },
+    {
+      "name": "List tickets",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/tickets?status=OPEN&page=1&limit=20"
+      }
+    },
+    {
+      "name": "Get ticket",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/tickets/{{ticketId}}"
+      }
+    },
+    {
+      "name": "Admin update ticket status",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" },
+        "url": "{{baseUrl}}/tickets/{{ticketId}}/status"
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+openapi: 3.0.3
+info:
+  title: Support Ticket API
+  version: 1.0.0
+  description: REST API for the Flutter support application.
+servers:
+  - url: http://localhost:3000/api/v1
+paths:
+  /auth/register:
+    post:
+      summary: Create a customer account (always role user)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterInput' }
+            example: { name: Alice Doe, email: alice@example.com, password: Password123! }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } }
+        '409': { $ref: '#/components/responses/DuplicateEmail' }
+  /auth/login:
+    post:
+      summary: Get an expiring access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+            example: { email: alice@example.com, password: Password123! }
+      responses:
+        '200': { description: Authenticated, content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+  /me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Current authenticated user
+      responses:
+        '200': { description: Profile, content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /tickets:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create a ticket in OPEN status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketInput' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TicketResponse' } } } }
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List own tickets; administrators receive all tickets
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Paginated tickets, content: { application/json: { schema: { $ref: '#/components/schemas/TicketList' } } } }
+  /tickets/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get an owned ticket or any ticket as an administrator
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      responses:
+        '200': { description: Ticket, content: { application/json: { schema: { $ref: '#/components/schemas/TicketResponse' } } } }
+        '404': { $ref: '#/components/responses/TicketNotFound' }
+  /tickets/{id}/status:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Administrator-only status update (OPEN → IN_PROGRESS → RESOLVED)
+      parameters: [{ $ref: '#/components/parameters/TicketId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED] } } }
+      responses:
+        '200': { description: Updated ticket, content: { application/json: { schema: { $ref: '#/components/schemas/TicketResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Invalid lifecycle transition, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    TicketId: { name: id, in: path, required: true, schema: { type: string }, example: 65c0dbf931d3f9b28a07f4e1 }
+  schemas:
+    RegisterInput: { type: object, required: [name, email, password], properties: { name: { type: string, minLength: 2, maxLength: 80 }, email: { type: string, format: email }, password: { type: string, minLength: 8, maxLength: 72 } } }
+    LoginInput: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string } } }
+    TicketInput: { type: object, required: [title, description], properties: { title: { type: string, minLength: 3, maxLength: 120 }, description: { type: string, minLength: 10, maxLength: 2000 } } }
+    User: { type: object, properties: { id: { type: string }, name: { type: string }, email: { type: string }, role: { type: string, enum: [user, admin] }, createdAt: { type: string, format: date-time } } }
+    Ticket: { type: object, properties: { _id: { type: string }, ownerId: { type: string }, title: { type: string }, description: { type: string }, status: { type: string, enum: [OPEN, IN_PROGRESS, RESOLVED] }, createdAt: { type: string, format: date-time }, updatedAt: { type: string, format: date-time } } }
+    TicketResponse: { type: object, properties: { ticket: { $ref: '#/components/schemas/Ticket' } } }
+    TicketList: { type: object, properties: { tickets: { type: array, items: { $ref: '#/components/schemas/Ticket' } }, pagination: { type: object, properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer }, totalPages: { type: integer } } } } }
+    LoginResponse: { type: object, properties: { accessToken: { type: string }, tokenType: { type: string, example: Bearer }, expiresIn: { type: string, example: 1h }, user: { $ref: '#/components/schemas/User' } } }
+    Error: { type: object, properties: { error: { type: object, properties: { code: { type: string }, message: { type: string } } } } }
+  responses:
+    Unauthorized: { description: Missing, invalid, or expired token, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Insufficient role, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TicketNotFound: { description: Ticket not found or not owned by caller, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    DuplicateEmail: { description: Email already registered, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    InvalidCredentials: { description: Incorrect email or password, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
