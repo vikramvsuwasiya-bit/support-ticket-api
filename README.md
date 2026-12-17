@@ -121,3 +121,9 @@ For a production deployment, the first improvement I would prioritize is refresh
 - Access tokens expire; there is no refresh-token rotation in this time-boxed core version.
 - Ticket creation is not idempotent, so a mobile client should not blindly retry an uncertain create request.
 - MongoDB/Mongoose provides the persistent schema and indexes; it does not use SQL migrations.
+
+## AI Assistance Disclosure
+
+AI-assisted development tools were used to assist with
+automated test case generation, technical documentation,
+and the creation of the OpenAPI specification (openapi.yaml) & Postman Collection.
