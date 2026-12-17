@@ -73,3 +73,9 @@ Authentication flow: a user logs in with email and password; the password hash i
 
 The first production improvement would be refresh-token rotation with device/session revocation. This allows users to remain signed in securely while supporting logout from compromised or retired devices.
 
+## AI Assistance Disclosure
+
+AI-assisted development tools were used to assist with
+automated test case generation, technical documentation,
+and the creation of the OpenAPI specification (openapi.yaml) & Postman Collection.
+
